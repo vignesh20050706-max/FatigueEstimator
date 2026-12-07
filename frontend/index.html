@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fatigue Risk Monitor — AI-Based Operational Load &amp; Fatigue Risk Assessment</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+      <div>
+        <h1>Fatigue Risk Monitor</h1>
+        <p class="brand-sub">AI-Based Operational Load &amp; Fatigue Risk Assessment System</p>
+      </div>
+    </div>
+    <nav class="mode-switch" role="tablist" aria-label="Operating mode">
+      <button class="mode-btn active" data-mode="csv" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        A · Offline Log Review
+      </button>
+      <button class="mode-btn" data-mode="simulation" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        B · Simulated Live Demo
+      </button>
+      <button class="mode-btn" data-mode="hardware" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M3 9h4M3 15h4M17 9h4M17 15h4M9 3v4M15 3v4M9 17v4M15 17v4"/></svg>
+        Hardware Link
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- ============================ MODE A ============================ -->
+    <section id="mode-csv" class="mode-panel active">
+      <div class="panel-head">
+        <div>
+          <h2>Offline Session Log Review</h2>
+          <p class="muted">Upload a 16-column session CSV, validate it strictly, then explore the timeline and export the annotated result.</p>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-load-sample" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/></svg>
+            Load sample session
+          </button>
+          <button id="btn-download-template" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            CSV template
+          </button>
+          <label class="btn btn-primary file-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            Upload session CSV
+            <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div id="csv-validation" class="validation-box hidden" role="status" aria-live="polite"></div>
+
+      <div id="csv-summary" class="kpi-grid hidden">
+        <article class="kpi-card"><span class="kpi-label">Rows analyzed</span><span class="kpi-value mono" id="kpi-rows">—</span><span class="kpi-note">session data points</span></article>
+        <article class="kpi-card"><span class="kpi-label">Mean heart rate</span><span class="kpi-value mono" id="kpi-hr">—</span><span class="kpi-note">bpm (min / max shown below)</span></article>
+        <article class="kpi-card"><span class="kpi-label">Dominant risk level</span><span class="kpi-value" id="kpi-risk">—</span><span class="kpi-note">engine output, majority class</span></article>
+        <article class="kpi-card"><span class="kpi-label">Borg RPE coverage</span><span class="kpi-value mono" id="kpi-rpe">—</span><span class="kpi-note">reported vs missing values</span></article>
+      </div>
+
+      <div id="csv-charts" class="charts-grid hidden">
+        <article class="chart-card">
+          <h3>Heart Rate <span class="chart-sub">bpm over session time</span></h3>
+          <div class="chart-wrap"><canvas id="chart-hr"></canvas></div>
+        </article>
+        <article class="chart-card">
+          <h3>Motion Intensity <span class="chart-sub">0–1 normalized scale</span></h3>
+          <div class="chart-wrap"><canvas id="chart-motion"></canvas></div>
+        </article>
+        <article class="chart-card">
+          <h3>Skin vs Ambient Temperature <span class="chart-sub">°C over session time</span></h3>
+          <div class="chart-wrap"><canvas id="chart-temp"></canvas></div>
+        </article>
+        <article class="chart-card">
+          <h3>Fatigue Risk &amp; Borg RPE <span class="chart-sub">risk level (0–4) with RPE overlay</span></h3>
+          <div class="chart-wrap"><canvas id="chart-risk"></canvas></div>
+        </article>
+      </div>
+
+      <div id="csv-inspector" class="inspector hidden">
+        <div class="inspector-head">
+          <h3>Raw Data Inspector</h3>
+          <div class="inspector-controls">
+            <label for="risk-filter" class="muted">Filter by risk:</label>
+            <select id="risk-filter">
+              <option value="all">All levels</option>
+              <option value="Insufficient Signal">Insufficient Signal</option>
+              <option value="Low">Low</option>
+              <option value="Moderate">Moderate</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+            <button id="btn-inspector-toggle" class="btn btn-ghost btn-sm">Collapse</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="inspector-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted small">Showing up to 200 matching rows. Export the full annotated set below.</p>
+      </div>
+
+      <div id="csv-actions" class="export-row hidden">
+        <button id="btn-export-csv" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          Export annotated CSV
+        </button>
+        <span class="muted small">Appends <code>risk_index</code> and <code>engine_explanation</code> columns to the original 16-column schema.</span>
+      </div>
+    </section>
+
+    <!-- ============================ MODE B ============================ -->
+    <section id="mode-simulation" class="mode-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Simulated Live Demo</h2>
+          <p class="muted">A synthetic sensor stream ticks once per second through rest, warm-up, sustained work, fatigue drift and recovery. No physical device is involved.</p>
+        </div>
+        <div class="panel-actions">
+          <span id="sim-status" class="status-pill status-offline">Stopped</span>
+          <button id="btn-sim-start" class="btn btn-primary">Start simulation</button>
+          <button id="btn-sim-stop" class="btn btn-secondary" disabled>Stop</button>
+        </div>
+      </div>
+
+      <div class="live-banner hidden" id="sim-banner">
+        <strong>Simulated stream</strong> — readings are generated locally for demonstration. Alerts below are labelled <em>Simulated Alert</em> and do not drive any hardware.
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card"><span class="kpi-label">Current risk</span><span class="kpi-value" id="sim-risk">—</span><span class="kpi-note" id="sim-risk-note">engine idle</span></article>
+        <article class="kpi-card"><span class="kpi-label">Heart rate</span><span class="kpi-value mono" id="sim-hr">—</span><span class="kpi-note">bpm, live</span></article>
+        <article class="kpi-card"><span class="kpi-label">Skin–ambient ΔT</span><span class="kpi-value mono" id="sim-delta">—</span><span class="kpi-note">°C (surface, not core)</span></article>
+        <article class="kpi-card"><span class="kpi-label">Active duration</span><span class="kpi-value mono" id="sim-active">—</span><span class="kpi-note" id="sim-phase">minutes of effort</span></article>
+      </div>
+
+      <div id="sim-alert" class="alert-banner hidden" role="alert"></div>
+
+      <div class="charts-grid">
+        <article class="chart-card">
+          <h3>Live Heart Rate <span class="chart-sub">bpm, rolling window</span></h3>
+          <div class="chart-wrap"><canvas id="sim-chart-hr"></canvas></div>
+        </article>
+        <article class="chart-card">
+          <h3>Live Risk Trend <span class="chart-sub">risk index 0–4 with signal quality</span></h3>
+          <div class="chart-wrap"><canvas id="sim-chart-risk"></canvas></div>
+        </article>
+        <article class="chart-card">
+          <h3>Live Motion &amp; Thermal Load <span class="chart-sub">motion intensity · skin ΔT (°C)</span></h3>
+          <div class="chart-wrap"><canvas id="sim-chart-load"></canvas></div>
+        </article>
+        <article class="chart-card">
+          <h3>Latest Packet <span class="chart-sub">raw JSON from the simulation engine</span></h3>
+          <pre class="packet-view mono" id="sim-packet">—</pre>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================== HARDWARE LINK ========================= -->
+    <section id="mode-hardware" class="mode-panel">
+      <div class="panel-head">
+        <div>
+          <h2>ESP32 Hardware Link</h2>
+          <p class="muted">Connection layer for the ESP32-WROOM-32 wearable node. Nothing here is connected until you configure a device on your LAN.</p>
+        </div>
+        <span id="hw-status-pill" class="status-pill status-offline">Disconnected</span>
+      </div>
+
+      <div class="hw-grid">
+        <article class="hw-card">
+          <h3>Connection status</h3>
+          <dl class="status-list">
+            <div><dt>Mode</dt><dd id="hw-mode" class="mono">disconnected</dd></div>
+            <div><dt>ESP32 IP</dt><dd id="hw-ip" class="mono">—</dd></div>
+            <div><dt>Last packet</dt><dd id="hw-last" class="mono">—</dd></div>
+            <div><dt>Reconnect attempts</dt><dd id="hw-attempts" class="mono">0</dd></div>
+            <div><dt>Packets received (push)</dt><dd id="hw-push-count" class="mono">0</dd></div>
+            <div><dt>Last error</dt><dd id="hw-error" class="mono">—</dd></div>
+          </dl>
+        </article>
+        <article class="hw-card">
+          <h3>Poll a device</h3>
+          <p class="muted small">Laptop polls <code>http://&lt;ip&gt;/data</code> once per second. Reconnects with exponential backoff (2s → 30s).</p>
+          <div class="hw-form">
+            <input type="text" id="hw-ip-input" class="text-input mono" placeholder="192.168.1.42" aria-label="ESP32 IP address">
+            <button id="btn-hw-connect" class="btn btn-primary">Connect</button>
+            <button id="btn-hw-disconnect" class="btn btn-secondary">Disconnect</button>
+          </div>
+          <p class="muted small">Or configure the firmware to POST packets to <code>POST /api/sensor-data</code> — no polling needed.</p>
+        </article>
+        <article class="hw-card">
+          <h3>Latest hardware packet</h3>
+          <pre class="packet-view mono" id="hw-packet">—</pre>
+        </article>
+        <article class="hw-card">
+          <h3>Integration contract</h3>
+          <ul class="muted small">
+            <li>POST one JSON object per reading to <code>/api/sensor-data</code>.</li>
+            <li>Poll fallback: <code>GET /api/sensor-data?source=hardware</code>.</li>
+            <li>Firmware template: <code>firmware/esp32_fatigue_monitor/</code>.</li>
+            <li>Skin temperature is a surface measurement, never core temperature.</li>
+            <li>No physical vibration motor is driven by this web app.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Experimental student prototype (ESP32-WROOM-32) — for research and demonstration only, not a medical or validated safety device.</p>
+    <p class="muted small">Local-only · no cloud services · rule-based engine v1 (not clinically validated)</p>
+  </footer>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/apiClient.js"></script>
+  <script src="js/uiRenderer.js"></script>
+  <script src="js/chartsManager.js"></script>
+  <script src="js/csvController.js"></script>
+  <script src="js/simulationController.js"></script>
+  <script src="js/esp32Client.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

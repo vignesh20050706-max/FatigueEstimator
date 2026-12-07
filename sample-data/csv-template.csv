@@ -1,0 +1,2 @@
+timestamp,participant_id,session_id,heart_rate_bpm,hr_signal_quality,motion_intensity,activity_state,ambient_temp_c,ambient_humidity_pct,skin_temp_c,skin_ambient_delta_c,active_duration_min,recovery_duration_min,predicted_risk,vibration_alert,borg_rpe
+2026-01-15 09:00:00,P001,S001,72,0.95,0.12,resting,24.5,48,33.1,8.6,0,0,,,

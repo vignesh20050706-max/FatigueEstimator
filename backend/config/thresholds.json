@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "description": "Externalized thresholds for the rule-based fatigue risk engine. Edit values here; no code change required.",
+  "heart_rate": {
+    "resting_bpm": 70,
+    "elevated_bpm": 100,
+    "high_bpm": 130,
+    "critical_bpm": 160,
+    "max_plausible_bpm": 220,
+    "min_plausible_bpm": 30,
+    "signal_quality_floor": 0.6
+  },
+  "hrv": {
+    "low_rmssd_ms": 20,
+    "very_low_rmssd_ms": 12
+  },
+  "motion": {
+    "moderate_intensity": 0.45,
+    "high_intensity": 0.75
+  },
+  "thermal": {
+    "ambient_warm_c": 28,
+    "ambient_heat_c": 32,
+    "skin_heat_storage_c": 36.5,
+    "narrow_gradient_c": 1.5,
+    "ambient_humidity_high_pct": 70,
+    "humidity_penalty": 0.15
+  },
+  "durations": {
+    "prolonged_active_min": 45,
+    "severe_active_min": 90,
+    "insufficient_recovery_min": 5
+  },
+  "risk_weights": {
+    "hr_score": 0.35,
+    "hrv_score": 0.15,
+    "motion_score": 0.15,
+    "thermal_score": 0.15,
+    "duration_score": 0.20
+  },
+  "risk_bands": {
+    "low_max": 0.20,
+    "moderate_max": 0.45,
+    "high_max": 0.70
+  },
+  "alerts": {
+    "vibration_on_risk": ["High", "Critical"],
+    "critical_requires_sustained_bpm": true,
+    "sustained_high_bpm_seconds": 60,
+    "cooldown_seconds": 30
+  },
+  "simulation": {
+    "tick_interval_ms": 1000,
+    "hr_noise_sd": 2.5,
+    "motion_noise_sd": 0.04,
+    "temp_noise_sd": 0.15,
+    "signal_quality_mean": 0.92
+  }
+}
