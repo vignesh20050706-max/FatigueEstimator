@@ -54,8 +54,8 @@ class RuleBasedFatigueModel(BaseFatigueModel):
         rmssd = f.get("rmssd_ms")
         t = self.t["hrv"]
         if rmssd is None:
-            # No HRV available in the source data: neutral score, no penalty.
-            return 0.4, None
+            # No HRV available in the source data: neutral baseline, no penalty.
+            return 0.2, None
         if rmssd < t["very_low_rmssd_ms"]:
             return 1.0, f"very_low_hrv_{rmssd:.0f}ms"
         if rmssd < t["low_rmssd_ms"]:
@@ -66,7 +66,7 @@ class RuleBasedFatigueModel(BaseFatigueModel):
         m = f.get("motion_intensity")
         t = self.t["motion"]
         if m is None:
-            return 0.3, None
+            return 0.2, None
         if m >= t["high_intensity"]:
             return 1.0, f"high_motion_{m:.2f}"
         if m >= t["moderate_intensity"]:
@@ -75,11 +75,8 @@ class RuleBasedFatigueModel(BaseFatigueModel):
 
     def _thermal_score(self, f: dict) -> tuple[float, str | None]:
         """
-        Thermal strain. Note the physiology: a LARGE skin-ambient gradient means
-        the body is dumping heat efficiently (cool room). Strain rises when the
-        ambient is hot, when skin surface temperature is elevated (heat storage)
-        or when the gradient collapses in warm conditions (impaired heat loss).
-        Skin temperature here is a surface measurement only, never core temp.
+        Thermal strain. Skin temperature here is a surface measurement only,
+        never core body temperature.
         """
         delta = f.get("skin_ambient_delta_c")
         amb = f.get("ambient_temp_c")
@@ -120,8 +117,8 @@ class RuleBasedFatigueModel(BaseFatigueModel):
     # ---- interface -----------------------------------------------------
     def predict(self, features: dict) -> int:
         hr, _ = self._hr_score(features)
-        if hr == 0.0 and (features.get("hr_signal_quality") or 0) < self.t["heart_rate"]["signal_quality_floor"]:
-            # Cannot judge without a trustworthy cardiac signal.
+        if hr == 0.0:
+            # Missing, implausible, or poor-quality cardiac signal -> Insufficient Signal.
             return 0
         w = self.t["risk_weights"]
         total = (
@@ -149,16 +146,22 @@ class RuleBasedFatigueModel(BaseFatigueModel):
             "duration": self._duration_score(features),
         }
         w = self.t["risk_weights"]
+        weight_keys = {
+            "heart_rate": "hr_score",
+            "hrv": "hrv_score",
+            "motion": "motion_score",
+            "thermal": "thermal_score",
+            "duration": "duration_score",
+        }
         weighted = {
-            k: round(w[k.replace("heart_rate", "hr_score").replace("hrv", "hrv_score")
-                       .replace("motion", "motion_score").replace("thermal", "thermal_score")
-                       .replace("duration", "duration_score")] * v[0], 4)
+            k: round(w[weight_keys[k]] * v[0], 4)
             for k, v in scores.items()
         }
         reasons = [f"{k}: {v[1]}" for k, v in scores.items() if v[1]]
+        risk_index = self.predict(features)
         return {
-            "risk_index": self.predict(features),
-            "risk_label": RISK_LEVELS[self.predict(features)],
+            "risk_index": risk_index,
+            "risk_label": RISK_LEVELS[risk_index],
             "domain_scores": {k: round(v[0], 3) for k, v in scores.items()},
             "weighted_contributions": weighted,
             "reasons": reasons,

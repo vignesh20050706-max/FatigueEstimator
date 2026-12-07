@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from ml.feature_extractor import extract_features
 from ml.rule_based_engine import RuleBasedFatigueModel
 
 REQUIRED_COLUMNS = [
@@ -35,6 +36,7 @@ NUMERIC_COLUMNS = [
 ]
 
 RISK_LEVELS = ["Insufficient Signal", "Low", "Moderate", "High", "Critical"]
+MAX_VALIDATION_ERRORS = 20
 
 SAMPLE_DIR = Path(__file__).resolve().parent.parent.parent / "sample-data"
 
@@ -63,8 +65,8 @@ def _parse_timestamp(value) -> datetime | None:
 
 def validate_and_parse(file_bytes: bytes, filename: str = "upload.csv") -> dict:
     """
-    Full validation pass. Returns {ok, errors, warnings, rows, stats}.
-    Never raises on bad user data - collects every problem into `errors`.
+    Full validation pass. Returns {ok, errors, warnings, records}.
+    Collects validation issues into CsvValidationError (capped at 20).
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -99,20 +101,22 @@ def validate_and_parse(file_bytes: bytes, filename: str = "upload.csv") -> dict:
         raise CsvValidationError(["The file contains a header but zero data rows."])
 
     records: list[dict] = []
-    bad_numeric_rows = 0
+    truncated = False
     for i, row in enumerate(rows, start=2):  # 1-based including header
         if not any(cell.strip() for cell in row):
             continue
         if len(row) != 16:
             errors.append(f"Row {i}: expected 16 fields, found {len(row)}.")
-            if len(errors) >= 20:
+            if len(errors) >= MAX_VALIDATION_ERRORS:
+                truncated = True
                 break
             continue
         rec = dict(zip(REQUIRED_COLUMNS, [c.strip() for c in row]))
         ts = _parse_timestamp(rec["timestamp"])
         if ts is None:
             errors.append(f"Row {i}: unparseable timestamp '{rec['timestamp']}'.")
-            if len(errors) >= 20:
+            if len(errors) >= MAX_VALIDATION_ERRORS:
+                truncated = True
                 break
             continue
         rec["_ts"] = ts
@@ -124,16 +128,23 @@ def validate_and_parse(file_bytes: bytes, filename: str = "upload.csv") -> dict:
             try:
                 rec[col] = float(val)
             except ValueError:
-                bad_numeric_rows += 1
                 errors.append(f"Row {i}: column '{col}' has non-numeric value '{val}'.")
                 rec[col] = None
+                if len(errors) >= MAX_VALIDATION_ERRORS:
+                    truncated = True
+                    break
+        if truncated:
+            break
         records.append(rec)
 
-    if bad_numeric_rows and len(errors) >= 20:
-        errors.append("Too many validation errors; truncated at 20.")
+    if truncated:
+        errors.append(f"Too many validation errors; truncated at {MAX_VALIDATION_ERRORS}.")
 
     if errors:
         raise CsvValidationError(errors, warnings)
+
+    if not records:
+        raise CsvValidationError(["The file contains no non-empty data rows."])
 
     # Warnings (non-blocking quality notes)
     if any(r["borg_rpe"] is None for r in records):
@@ -147,18 +158,17 @@ def validate_and_parse(file_bytes: bytes, filename: str = "upload.csv") -> dict:
 
 def analyze_records(records: list[dict], model: RuleBasedFatigueModel | None = None) -> list[dict]:
     """Re-score every row with the fatigue engine; keep original labels for comparison."""
-    from ml.feature_extractor import extract_features
     model = model or RuleBasedFatigueModel()
     out = []
     for rec in records:
         feats = extract_features(rec)
-        idx = model.predict(feats)
+        explanation = model.explain(feats)
         out.append({
             **{k: rec.get(k) for k in REQUIRED_COLUMNS},
             "timestamp_iso": rec["_ts"].isoformat(),
-            "risk_index": idx,
-            "risk_label": RISK_LEVELS[idx],
-            "engine_explanation": model.explain(feats),
+            "risk_index": explanation["risk_index"],
+            "risk_label": explanation["risk_label"],
+            "engine_explanation": explanation,
         })
     return out
 
@@ -166,7 +176,9 @@ def analyze_records(records: list[dict], model: RuleBasedFatigueModel | None = N
 def compute_summary(rows: list[dict]) -> dict:
     counts = {lvl: 0 for lvl in RISK_LEVELS}
     for r in rows:
-        counts[r["risk_label"]] += 1
+        label = r.get("risk_label", "Insufficient Signal")
+        if label in counts:
+            counts[label] += 1
     hrs = [r["heart_rate_bpm"] for r in rows if r.get("heart_rate_bpm") is not None]
     rpes = [r["borg_rpe"] for r in rows if r.get("borg_rpe") is not None]
     deltas = [r["skin_ambient_delta_c"] for r in rows if r.get("skin_ambient_delta_c") is not None]
@@ -185,12 +197,19 @@ def compute_summary(rows: list[dict]) -> dict:
 
 def export_csv(rows: list[dict]) -> str:
     """Export analyzed rows with the original 16 columns plus engine outputs appended."""
-    cols = REQUIRED_COLUMNS + ["risk_index", "engine_explanation"]
+    cols = REQUIRED_COLUMNS + ["risk_index", "risk_label", "engine_explanation"]
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
     writer.writeheader()
     for r in rows:
-        writer.writerow({**r, "engine_explanation": "; ".join(r["engine_explanation"].get("reasons", []))})
+        exp = r.get("engine_explanation")
+        if isinstance(exp, dict):
+            reasons_text = "; ".join(exp.get("reasons", []))
+        elif isinstance(exp, str):
+            reasons_text = exp
+        else:
+            reasons_text = ""
+        writer.writerow({**r, "engine_explanation": reasons_text})
     return buf.getvalue()
 
 
@@ -202,7 +221,7 @@ def load_sample(name: str = "sample-session.csv") -> bytes:
 
 
 def template_csv() -> str:
-    """Return the empty 16-column template so users know the exact schema."""
+    """Return the 16-column template so users know the exact schema."""
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(REQUIRED_COLUMNS)
