@@ -1,0 +1,17 @@
+{
+  "dataset": "pamap2_training.csv",
+  "rows_total": 27353,
+  "rows_train": 21882,
+  "rows_test": 5471,
+  "feature_keys": [
+    "heart_rate_bpm",
+    "hr_signal_quality",
+    "motion_intensity",
+    "skin_temp_c",
+    "active_duration_min",
+    "recovery_duration_min"
+  ],
+  "accuracy": 0.9885,
+  "macro_f1": 0.9911,
+  "trained_at": "2026-12-16T00:57:50"
+}
