@@ -84,4 +84,20 @@ const ApiClient = {
   simHistory(limit = 300) {
     return this.getJson(`/api/simulation/history?limit=${limit}`);
   },
+  /* --- hardware --- */
+  hwStatus() {
+    return this.getJson("/api/hardware/status");
+  },
+  hwHistory(limit = 120) {
+    return this.getJson(`/api/hardware/history?limit=${limit}`);
+  },
+  hwPoll(ip) {
+    return this.postJson("/api/hardware/poll", { ip });
+  },
+  hwStopPoll() {
+    return this.postJson("/api/hardware/poll", { action: "stop" });
+  },
+  hwClear() {
+    return this.postJson("/api/hardware/clear");
+  },
 };
