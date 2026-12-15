@@ -1,6 +1,7 @@
 """
 REST API blueprint. All endpoints return JSON (except CSV downloads).
-Local-only demo build: Mode A (Offline CSV) + Mode B (Simulated Live Demo).
+Local-only build: Mode A (Offline CSV), Mode B (Simulated Live Demo),
+and Hardware Link (real or mock ESP32 push/poll).
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from services.csv_service import (
     template_csv,
     validate_and_parse,
 )
+from services.esp32_service import esp32_service
 from services.simulation_service import engine as sim_engine
 
 api = Blueprint("api", __name__, url_prefix="/api")
@@ -97,14 +99,80 @@ def csv_export():
     )
 
 
-# ---------------------------------------------------------- simulation --
+# -------------------------------------------------------- sensor data --
 @api.get("/sensor-data")
 def sensor_data():
-    """Latest simulated sensor reading."""
+    """
+    Latest reading.
+      ?source=hardware -> latest ESP32 / mock packet
+      ?source=simulation (default) -> latest simulation tick
+    """
+    source = request.args.get("source", "simulation")
+    if source == "hardware":
+        return jsonify({
+            "ok": True,
+            "source": "hardware",
+            "reading": esp32_service.latest(),
+            "status": esp32_service.get_status(),
+        })
     packet = sim_engine.latest()
     return jsonify({"ok": True, "source": "simulation", **packet})
 
 
+@api.post("/sensor-data")
+def sensor_data_push():
+    """Real ESP32 or fake_esp32.py pushes one JSON packet here."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "errors": ["Request body must be a JSON object."]}), 400
+    packet = esp32_service.ingest_push(payload)
+    return jsonify({"ok": True, "received": packet})
+
+
+@api.get("/hardware/status")
+def hardware_status():
+    return jsonify({
+        "ok": True,
+        "status": esp32_service.get_status(),
+        "latest": esp32_service.latest(),
+    })
+
+
+@api.get("/hardware/history")
+def hardware_history():
+    raw_limit = request.args.get("limit", "120")
+    try:
+        limit = int(raw_limit)
+    except ValueError:
+        return jsonify({"ok": False, "errors": ["Query parameter 'limit' must be an integer."]}), 400
+    limit = max(1, min(limit, 900))
+    return jsonify({"ok": True, "rows": esp32_service.get_history(limit)})
+
+
+@api.post("/hardware/poll")
+def hardware_poll():
+    """Start or stop polling a real/mock ESP32 at the given local IP."""
+    payload = request.get_json(silent=True) or {}
+    if payload.get("action") == "stop":
+        esp32_service.stop_polling()
+        return jsonify({"ok": True, "status": esp32_service.get_status()})
+    ip = str(payload.get("ip", "")).strip()
+    if not ip:
+        return jsonify({"ok": False, "errors": ["Provide 'ip' (local/LAN address) or action='stop'."]}), 400
+    try:
+        esp32_service.start_polling(ip)
+    except ValueError as exc:
+        return jsonify({"ok": False, "errors": [str(exc)]}), 400
+    return jsonify({"ok": True, "status": esp32_service.get_status()})
+
+
+@api.post("/hardware/clear")
+def hardware_clear():
+    esp32_service.clear()
+    return jsonify({"ok": True, "status": esp32_service.get_status()})
+
+
+# ---------------------------------------------------------- simulation --
 @api.post("/simulation/start")
 def simulation_start():
     sim_engine.start()
