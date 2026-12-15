@@ -16,7 +16,8 @@ import urllib.request
 from datetime import datetime
 
 from ml.feature_extractor import extract_features
-from ml.rule_based_engine import RuleBasedFatigueModel
+from ml.base_model import BaseFatigueModel
+from ml.ml_model import load_active_model
 
 MAX_BUFFER = 900
 
@@ -53,8 +54,8 @@ def _normalize_quality(val):
 
 
 class Esp32Service:
-    def __init__(self, model: RuleBasedFatigueModel | None = None):
-        self.model = model or RuleBasedFatigueModel()
+    def __init__(self, model: BaseFatigueModel | None = None):
+        self.model = model or load_active_model()
         self.lock = threading.Lock()
         self.buffer: list[dict] = []
         self.status = {

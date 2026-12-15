@@ -14,7 +14,8 @@ import time
 from datetime import datetime
 
 from ml.feature_extractor import extract_features
-from ml.rule_based_engine import RuleBasedFatigueModel
+from ml.base_model import BaseFatigueModel
+from ml.ml_model import load_active_model
 
 PHASES = [
     {"name": "rest", "duration_s": 25, "hr_base": 68, "motion": 0.08, "skin": 33.0, "ambient": 24.5, "humidity": 48, "activity": "resting"},
@@ -26,8 +27,8 @@ PHASES = [
 
 
 class SimulationEngine:
-    def __init__(self, model: RuleBasedFatigueModel | None = None, seed: int | None = None):
-        self.model = model or RuleBasedFatigueModel()
+    def __init__(self, model: BaseFatigueModel | None = None, seed: int | None = None):
+        self.model = model or load_active_model()
         self._seed = seed
         self.lock = threading.Lock()
         self.thread: threading.Thread | None = None

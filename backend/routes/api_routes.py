@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from flask import Blueprint, Response, jsonify, request
 
-from ml.rule_based_engine import RuleBasedFatigueModel, load_thresholds
+from ml.ml_model import load_active_model
+from ml.rule_based_engine import load_thresholds
 from services.csv_service import (
     CsvValidationError,
     analyze_records,
@@ -22,7 +23,7 @@ from services.simulation_service import engine as sim_engine
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
-_model = RuleBasedFatigueModel()
+_model = load_active_model()
 
 
 @api.get("/health")
