@@ -19,9 +19,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (mode === "simulation" && !ChartsManager.charts["sim-chart-hr"]) {
         ChartsManager.initLiveCharts();
       }
+      Esp32Client.setTabActive(mode === "hardware");
     });
   });
 
   CsvController.init();
   SimulationController.init();
+  Esp32Client.init();
 });
