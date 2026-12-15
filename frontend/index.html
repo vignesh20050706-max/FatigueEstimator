@@ -327,144 +327,6 @@
             <h3>
               Live Risk Trend
               <span class="chart-sub">risk index 0–4 with signal quality</span>
-              <!-- ======================== HARDWARE LINK ========================= -->
-              <section id="mode-hardware" class="mode-panel">
-                <div class="panel-head">
-                  <div>
-                    <h2>ESP32 Hardware Link</h2>
-                    <p class="muted">
-                      Live connection layer for a real ESP32-WROOM-32 or local
-                      mock script (<code>fake_esp32.py</code>). Push packets
-                      appear automatically.
-                    </p>
-                  </div>
-                  <div class="panel-actions">
-                    <span id="hw-status-pill" class="status-pill status-offline"
-                      >Disconnected</span
-                    >
-                    <button id="btn-hw-clear" class="btn btn-ghost">
-                      Clear buffer
-                    </button>
-                  </div>
-                </div>
-
-                <div class="kpi-grid">
-                  <article class="kpi-card">
-                    <span class="kpi-label">Current risk</span>
-                    <span class="kpi-value" id="hw-risk">—</span>
-                    <span class="kpi-note" id="hw-risk-note"
-                      >waiting for packets</span
-                    >
-                  </article>
-                  <article class="kpi-card">
-                    <span class="kpi-label">Heart rate</span>
-                    <span class="kpi-value mono" id="hw-hr">—</span>
-                    <span class="kpi-note">bpm, live</span>
-                  </article>
-                  <article class="kpi-card">
-                    <span class="kpi-label">Skin–ambient ΔT</span>
-                    <span class="kpi-value mono" id="hw-delta">—</span>
-                    <span class="kpi-note">°C (surface, not core)</span>
-                  </article>
-                  <article class="kpi-card">
-                    <span class="kpi-label">Motion intensity</span>
-                    <span class="kpi-value mono" id="hw-motion">—</span>
-                    <span class="kpi-note" id="hw-activity"
-                      >activity state</span
-                    >
-                  </article>
-                </div>
-
-                <div
-                  id="hw-alert"
-                  class="alert-banner hidden"
-                  role="alert"
-                ></div>
-
-                <div class="hw-grid">
-                  <article class="hw-card">
-                    <h3>Connection status</h3>
-                    <dl class="status-list">
-                      <div>
-                        <dt>Mode</dt>
-                        <dd id="hw-mode" class="mono">disconnected</dd>
-                      </div>
-                      <div>
-                        <dt>ESP32 IP</dt>
-                        <dd id="hw-ip" class="mono">—</dd>
-                      </div>
-                      <div>
-                        <dt>Last packet</dt>
-                        <dd id="hw-last" class="mono">—</dd>
-                      </div>
-                      <div>
-                        <dt>Reconnect attempts</dt>
-                        <dd id="hw-attempts" class="mono">0</dd>
-                      </div>
-                      <div>
-                        <dt>Packets received (push)</dt>
-                        <dd id="hw-push-count" class="mono">0</dd>
-                      </div>
-                      <div>
-                        <dt>Last error</dt>
-                        <dd id="hw-error" class="mono">—</dd>
-                      </div>
-                    </dl>
-                  </article>
-                  <article class="hw-card">
-                    <h3>Poll a device (optional)</h3>
-                    <p class="muted small">
-                      Polls <code>http://&lt;ip&gt;/data</code> once per second
-                      with backoff (2s → 30s). Accepts local/LAN hosts (e.g.
-                      <code>127.0.0.1:8081</code> or <code>192.168.1.42</code>).
-                    </p>
-                    <div class="hw-form">
-                      <input
-                        type="text"
-                        id="hw-ip-input"
-                        class="text-input mono"
-                        placeholder="192.168.1.42"
-                        aria-label="ESP32 IP address"
-                      />
-                      <button id="btn-hw-connect" class="btn btn-primary">
-                        Connect
-                      </button>
-                      <button id="btn-hw-disconnect" class="btn btn-secondary">
-                        Disconnect
-                      </button>
-                    </div>
-                    <p class="muted small">
-                      For Push mode, run
-                      <code>python backend/routes/fake_esp32.py</code>
-                      — no Connect click needed.
-                    </p>
-                  </article>
-                  <article class="hw-card">
-                    <h3>Latest hardware packet</h3>
-                    <pre class="packet-view mono" id="hw-packet">—</pre>
-                  </article>
-                  <article class="hw-card">
-                    <h3>Integration contract</h3>
-                    <ul class="muted small">
-                      <li>
-                        Push endpoint:
-                        <code>POST /api/sensor-data</code> (scored server-side).
-                      </li>
-                      <li>
-                        Status endpoint: <code>GET /api/hardware/status</code>.
-                      </li>
-                      <li>
-                        Mock stream:
-                        <code>python backend/routes/fake_esp32.py</code>.
-                      </li>
-                      <li>
-                        Skin temperature is a surface measurement, never core
-                        temperature.
-                      </li>
-                    </ul>
-                  </article>
-                </div>
-              </section>
             </h3>
             <div class="chart-wrap"><canvas id="sim-chart-risk"></canvas></div>
           </article>
@@ -481,6 +343,134 @@
               <span class="chart-sub">raw JSON from the simulation engine</span>
             </h3>
             <pre class="packet-view mono" id="sim-packet">—</pre>
+          </article>
+        </div>
+      </section>
+      <!-- ======================== HARDWARE LINK ========================= -->
+      <section id="mode-hardware" class="mode-panel">
+        <div class="panel-head">
+          <div>
+            <h2>ESP32 Hardware Link</h2>
+            <p class="muted">
+              Live connection layer for a real ESP32-WROOM-32 or local mock
+              script (<code>fake_esp32.py</code>). Push packets appear
+              automatically.
+            </p>
+          </div>
+          <div class="panel-actions">
+            <span id="hw-status-pill" class="status-pill status-offline"
+              >Disconnected</span
+            >
+            <button id="btn-hw-clear" class="btn btn-ghost">
+              Clear buffer
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Current risk</span>
+            <span class="kpi-value" id="hw-risk">—</span>
+            <span class="kpi-note" id="hw-risk-note">waiting for packets</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Heart rate</span>
+            <span class="kpi-value mono" id="hw-hr">—</span>
+            <span class="kpi-note">bpm, live</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Skin–ambient ΔT</span>
+            <span class="kpi-value mono" id="hw-delta">—</span>
+            <span class="kpi-note">°C (surface, not core)</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Motion intensity</span>
+            <span class="kpi-value mono" id="hw-motion">—</span>
+            <span class="kpi-note" id="hw-activity">activity state</span>
+          </article>
+        </div>
+
+        <div id="hw-alert" class="alert-banner hidden" role="alert"></div>
+
+        <div class="hw-grid">
+          <article class="hw-card">
+            <h3>Connection status</h3>
+            <dl class="status-list">
+              <div>
+                <dt>Mode</dt>
+                <dd id="hw-mode" class="mono">disconnected</dd>
+              </div>
+              <div>
+                <dt>ESP32 IP</dt>
+                <dd id="hw-ip" class="mono">—</dd>
+              </div>
+              <div>
+                <dt>Last packet</dt>
+                <dd id="hw-last" class="mono">—</dd>
+              </div>
+              <div>
+                <dt>Reconnect attempts</dt>
+                <dd id="hw-attempts" class="mono">0</dd>
+              </div>
+              <div>
+                <dt>Packets received (push)</dt>
+                <dd id="hw-push-count" class="mono">0</dd>
+              </div>
+              <div>
+                <dt>Last error</dt>
+                <dd id="hw-error" class="mono">—</dd>
+              </div>
+            </dl>
+          </article>
+          <article class="hw-card">
+            <h3>Poll a device (optional)</h3>
+            <p class="muted small">
+              Polls <code>http://&lt;ip&gt;/data</code> once per second with
+              backoff (2s → 30s). Accepts local/LAN hosts (e.g.
+              <code>127.0.0.1:8081</code> or <code>192.168.1.42</code>).
+            </p>
+            <div class="hw-form">
+              <input
+                type="text"
+                id="hw-ip-input"
+                class="text-input mono"
+                placeholder="192.168.1.42"
+                aria-label="ESP32 IP address"
+              />
+              <button id="btn-hw-connect" class="btn btn-primary">
+                Connect
+              </button>
+              <button id="btn-hw-disconnect" class="btn btn-secondary">
+                Disconnect
+              </button>
+            </div>
+            <p class="muted small">
+              For Push mode, run
+              <code>python backend/routes/fake_esp32.py</code>
+              — no Connect click needed.
+            </p>
+          </article>
+          <article class="hw-card">
+            <h3>Latest hardware packet</h3>
+            <pre class="packet-view mono" id="hw-packet">—</pre>
+          </article>
+          <article class="hw-card">
+            <h3>Integration contract</h3>
+            <ul class="muted small">
+              <li>
+                Push endpoint:
+                <code>POST /api/sensor-data</code> (scored server-side).
+              </li>
+              <li>Status endpoint: <code>GET /api/hardware/status</code>.</li>
+              <li>
+                Mock stream:
+                <code>python backend/routes/fake_esp32.py</code>.
+              </li>
+              <li>
+                Skin temperature is a surface measurement, never core
+                temperature.
+              </li>
+            </ul>
           </article>
         </div>
       </section>
