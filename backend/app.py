@@ -10,7 +10,6 @@ Flask serves the frontend/ directory directly, so there is a single command
 to start and zero CORS complexity.
 """
 from __future__ import annotations
-
 import sys
 from pathlib import Path
 
